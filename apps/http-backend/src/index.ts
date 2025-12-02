@@ -1,20 +1,37 @@
 import express from "express";
 import jwt from "jsonwebtoken";
-import { JWT_SECRET } from "@repo/backend-common/config";
 import { middleware } from "./middleware";
+
+const JWT_SECRET = process.env.JWT_SECRET || "your-secret-key";
 import { CreateUserSchema, SignInSchema, CreateRoomSchema } from "@repo/common/types";
+import { PrismaClientInstance as prismaClient } from "@repo/db/client";
 
  const app = express();
 
- app.post("/signup", (req, res) => {
+ app.post("/signup", async(req, res) => {
   //dbb call
-  const data = CreateUserSchema.safeParse(req.body);
- if(!data.success){
+  const parsedData = CreateUserSchema.safeParse(req.body);
+ if(!parsedData.success){
     return res.status(400).json({message: "Invalid data"});
  }
-  res.json ({ 
+  try {
+      await prismaClient.user.create({
+    data: {
+        email: parsedData.data.username, 
+        password: parsedData.data.password,
+        name: parsedData.data.name
+    }
+ });  
+   res.json ({ 
     userId: 1,
-    message: "User signed up successfully" });
+    message: "User signed up successfully" }); 
+  
+
+  } catch (err) {
+    res.status(500).json({message: "Error creating user"});
+  }
+
+
 
 
  });
