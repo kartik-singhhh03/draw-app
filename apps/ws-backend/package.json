@@ -1,28 +1,24 @@
 {
   "name": "ws-backend",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "private": true,
+  "type": "commonjs",
+  "main": "dist/index.js",
   "scripts": {
-    "build": "tsc -b",
+    "build": "tsc",
+    "check-types": "tsc --noEmit",
     "start": "node dist/index.js",
-    "dev": "npm run build && npm run start"
+    "dev": "npm run build && npm run start",
+    "test": "node --test dist/server.test.js"
   },
   "dependencies": {
-    "@repo/db": "workspace:^",
-    "@types/express": "^5.0.5",
-    "@types/jsonwebtoken": "^9.0.10",
-    "express": "^5.1.0",
-    "jsonwebtoken": "^9.0.2",
-    "ws": "^8.18.3"
+    "@repo/board": "workspace:*",
+    "ws": "^8.23.4"
   },
   "devDependencies": {
-    "@repo/backend-common": "workspace:*",
     "@repo/typescript-config": "workspace:*",
-    "@types/ws": "^8.18.1"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "commonjs"
+    "@types/node": "^22.15.3",
+    "@types/ws": "^8.18.2",
+    "typescript": "5.9.2"
+  }
 }

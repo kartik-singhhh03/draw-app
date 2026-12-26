@@ -1,3 +1,6 @@
 packages:
-  - "apps/*"
-  - "packages/*"
+  - "apps/web"
+  - "apps/ws-backend"
+  - "packages/board"
+  - "packages/eslint-config"
+  - "packages/typescript-config"

@@ -1,139 +1,106 @@
+# DrawWave
 
-THIS PROJECT IS UNDEE DEVELOPMENT...
+A minimal real-time collaborative whiteboard. Everyone who opens the same room sees the same board. Strokes are synchronized over WebSockets using a small, hand-written Two-Phase Set (2P-Set) CRDT.
 
-# Turborepo starter
+This is a learning project, not a production-grade collaboration engine. See [Limitations](#limitations).
 
-This Turborepo starter is maintained by the Turborepo core team.
+## Run it
 
-## Using this example
-
-Run the following command:
+You need Node.js 20.9 or newer and pnpm 9 (`npm install -g pnpm@9`).
 
 ```sh
-npx create-turbo@latest
+pnpm install
+pnpm dev
 ```
 
-## What's inside?
+This starts the web app on http://localhost:3000 and the WebSocket server on port 8080. Open http://localhost:3000/?room=demo in two browser tabs and draw in one of them.
 
-This Turborepo includes the following packages/apps:
+| Command            | What it does                                |
+| ------------------ | ------------------------------------------- |
+| `pnpm dev`         | Runs the web app and the WebSocket server   |
+| `pnpm build`       | Builds everything                           |
+| `pnpm test`        | Builds, then runs the CRDT and server tests |
+| `pnpm check-types` | Type-checks everything                      |
+| `pnpm lint`        | Lints the web app                           |
 
-### Apps and Packages
+Two optional environment variables, only needed outside local development:
 
-- `docs`: a [Next.js](https://nextjs.org/) app
-- `web`: another [Next.js](https://nextjs.org/) app
-- `@repo/ui`: a stub React component library shared by both `web` and `docs` applications
-- `@repo/eslint-config`: `eslint` configurations (includes `eslint-config-next` and `eslint-config-prettier`)
-- `@repo/typescript-config`: `tsconfig.json`s used throughout the monorepo
+- `PORT`: the WebSocket server's port when you run it with `node dist/index.js` (default 8080).
+- `NEXT_PUBLIC_WS_URL`: the server address the browser connects to, for example `wss://draw.example.com`. It is read when the web app is built.
 
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
+## How it fits together
 
-### Utilities
-
-This Turborepo has some additional tools already setup for you:
-
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [ESLint](https://eslint.org/) for code linting
-- [Prettier](https://prettier.io) for code formatting
-
-### Build
-
-To build all apps and packages, run the following command:
-
-```
-cd my-turborepo
-
-# With [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation) installed (recommended)
-turbo build
-
-# Without [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation), use your package manager
-npx turbo build
-yarn dlx turbo build
-pnpm exec turbo build
+```text
+ Browser tab A                   Node.js server                  Browser tab B
+ Board replica   -- operation ->  Room "demo"    -- operation -> Board replica
+ Canvas          <- operation --  Board replica  <- operation -- Canvas
+                 <- snapshot ---  (in memory)    --- snapshot ->
 ```
 
-You can build a specific package by using a [filter](https://turborepo.com/docs/crafting-your-repository/running-tasks#using-filters):
-
-```
-# With [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation) installed (recommended)
-turbo build --filter=docs
-
-# Without [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation), use your package manager
-npx turbo build --filter=docs
-yarn exec turbo build --filter=docs
-pnpm exec turbo build --filter=docs
-```
-
-### Develop
-
-To develop all apps and packages, run the following command:
-
-```
-cd my-turborepo
-
-# With [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation) installed (recommended)
-turbo dev
-
-# Without [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation), use your package manager
-npx turbo dev
-yarn exec turbo dev
-pnpm exec turbo dev
+```text
+packages/board/src/
+  crdt.ts                the 2P-Set CRDT, used by both the browser and the server
+  messages.ts            WebSocket message types and validation
+apps/ws-backend/src/
+  server.ts              rooms, snapshots and broadcasting
+  index.ts               starts the server
+apps/web/
+  app/page.tsx           reads the room ID from the URL
+  components/            Whiteboard, RoomBar, Toolbar, DrawingCanvas
+  hooks/useSharedBoard.ts  WebSocket connection and the browser's board replica
+  lib/drawing.ts         canvas drawing and eraser hit-testing
+  lib/strokeId.ts        creates "clientId:counter" stroke IDs
 ```
 
-You can develop a specific package by using a [filter](https://turborepo.com/docs/crafting-your-repository/running-tasks#using-filters):
+`packages/eslint-config` and `packages/typescript-config` hold shared settings.
 
-```
-# With [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation) installed (recommended)
-turbo dev --filter=web
+`apps/http-backend`, `packages/common`, `packages/backend-common`, `packages/db` and `packages/ui` are leftovers from an earlier version. They are not part of the pnpm workspace and DrawWave does not use them.
 
-# Without [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation), use your package manager
-npx turbo dev --filter=web
-yarn exec turbo dev --filter=web
-pnpm exec turbo dev --filter=web
-```
+## The CRDT
 
-### Remote Caching
+Each replica holds two collections that only ever grow:
 
-> [!TIP]
-> Vercel Remote Cache is free for all plans. Get started today at [vercel.com](https://vercel.com/signup?/signup?utm_source=remote-cache-sdk&utm_campaign=free_remote_cache).
-
-Turborepo can use a technique known as [Remote Caching](https://turborepo.com/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
-
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup?utm_source=turborepo-examples), then enter the following commands:
-
-```
-cd my-turborepo
-
-# With [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation) installed (recommended)
-turbo login
-
-# Without [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation), use your package manager
-npx turbo login
-yarn exec turbo login
-pnpm exec turbo login
+```ts
+addedStrokes: Map<string, Stroke>;
+deletedStrokes: Set<string>; // IDs only
 ```
 
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
+- A stroke is visible if it is in `addedStrokes` and its ID is not in `deletedStrokes`.
+- Merging two replicas is a set union of both collections.
+- Union gives the same result in any order, any grouping, and with any number of repeats, so all replicas that have received the same operations show the same board.
+- Deleting wins permanently. A deleted ID is never used again.
 
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
+Visible strokes are sorted by the counter in their ID, then by client ID, so overlapping strokes are stacked the same way on every screen.
 
-```
-# With [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation) installed (recommended)
-turbo link
+### Why there are no timestamps or vector clocks
 
-# Without [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation), use your package manager
-npx turbo link
-yarn exec turbo link
-pnpm exec turbo link
-```
+Those are for deciding which of two conflicting changes came first. Here nothing conflicts: strokes never change, every ID is unique, and a delete always beats an add. There is no "which came first?" question to answer.
 
-## Useful Links
+## Messages
 
-Learn more about the power of Turborepo:
+A client joins a room by connecting to `ws://localhost:8080/?room=<roomId>`.
 
-- [Tasks](https://turborepo.com/docs/crafting-your-repository/running-tasks)
-- [Caching](https://turborepo.com/docs/crafting-your-repository/caching)
-- [Remote Caching](https://turborepo.com/docs/core-concepts/remote-caching)
-- [Filtering](https://turborepo.com/docs/crafting-your-repository/running-tasks#using-filters)
-- [Configuration Options](https://turborepo.com/docs/reference/configuration)
-- [CLI Usage](https://turborepo.com/docs/reference/command-line-reference)
-"# draw-app" 
+| Direction        | Message                                                                |
+| ---------------- | ---------------------------------------------------------------------- |
+| Client to server | `{ "type": "stroke:add", "stroke": { id, points, color, width } }`     |
+| Client to server | `{ "type": "stroke:delete", "strokeId": "..." }`                       |
+| Server to client | `{ "type": "snapshot", "snapshot": { addedStrokes, deletedStrokes } }` |
+| Server to client | `{ "type": "operation", "operation": <one of the client messages> }`   |
+
+The snapshot is sent once, on joining. After that only individual operations are sent. Invalid messages are ignored.
+
+## Limitations
+
+- Strokes are immutable. Moving, recoloring or simultaneously editing the same stroke is not supported.
+- There is no undo of a delete, because a 2P-Set can never re-add a deleted ID.
+- Rooms live in the server's memory. **Restarting the server loses every board.**
+- Offline editing and durable operation replay are not implemented. Drawing is disabled while disconnected, and a stroke sent at the moment a connection drops can be lost.
+- Deleted strokes and their IDs are kept until the server restarts, and rooms are never removed, so memory use only grows.
+- Stacking order follows each user's own stroke counter, not real time. A new user's first stroke can therefore appear underneath someone else's tenth.
+- Strokes appear to others when the pointer is released, not while they are being drawn.
+- There is no authentication or rate limiting. Anyone who knows a room ID can draw and erase in it.
+- Stroke IDs use `crypto.randomUUID()`, which browsers only allow on `localhost` or HTTPS.
+
+### Why there is no Redis
+
+There is one server process, and every client in a room is connected to it. It can reach all of them with a loop over a `Set`. With several server instances, two users in the same room could be connected to different ones, and the instances would need a way to pass operations to each other, such as Redis Pub/Sub.
